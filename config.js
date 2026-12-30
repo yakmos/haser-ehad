@@ -10,3 +10,6 @@ window.FIREBASE_CONFIG = {
 
 // Contact address shown on the privacy page (recommended)
 window.CONTACT_EMAIL = "yakir.mos@gmail.com";
+
+// Notification server (Cloudflare Worker). Empty = phone notifications off
+window.PUSH_URL = "";
