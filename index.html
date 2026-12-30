@@ -125,7 +125,7 @@ label.up{display:grid;place-items:center;cursor:pointer;min-height:50px}label.up
 </style></head><body>
 <div id="shell"><div id="app"><div class="empty"><h2>חסר אחד</h2><p>רגע, עולים למגרש</p></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=1798651521"></script>
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,deleteUser}from'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
@@ -449,7 +449,7 @@ const readHash=()=>{const h=location.hash.match(/^#t=([\w-]{6,128})$/);if(h)S.in
 addEventListener('hashchange',()=>{if(open_(location.hash))return;if(readHash()&&ready){if(U&&S.done.p||S.v!='wiz')S.v='invite';render()}});
 
 // ---------- עדכון גרסה: אם עלתה גרסה חדשה, טוען אותה במקום העותק השמור ----------
-const VER='1798650830';
+const VER='1798651521';
 async function fresher(){try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).v;if(!v||v==VER||sessionStorage.getItem('ver')==v)return;sessionStorage.setItem('ver',v);await fetch(location.href.split('#')[0],{cache:'reload'});save();location.reload()}catch(e){}}
 fresher();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(S.v=='main'||S.v=='home'))fresher()});
 

@@ -12,4 +12,4 @@ window.FIREBASE_CONFIG = {
 window.CONTACT_EMAIL = "yakir.mos@gmail.com";
 
 // Notification server (Cloudflare Worker). Empty = phone notifications off
-window.PUSH_URL = "";
+window.PUSH_URL = "https://haser-ehad-push.yakir-mos.workers.dev";
