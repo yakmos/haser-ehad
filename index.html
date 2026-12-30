@@ -188,15 +188,14 @@ async function onUser(u){U=u;subs.forEach(f=>f());subs=[];chatSub?.();chatSub=nu
  if(!u){ready=true;if(S.v=='main'||S.v=='chat')S.v='home';return render()}
  try{const[p,t,l]=await Promise.all([getDoc(doc(db,'players',u.uid)),getDoc(doc(db,'teams',u.uid)),getDocs(query(collection(db,'likes'),where('from','==',u.uid),limit(500)))]);
   const same=S.uid==u.uid;if(!same){S.seen={p:{},t:{}};S.hist=[];S.read={}}
-  for(const[r,d]of[['p',p],['t',t]])if(S.want!=r){S.done[r]=d.exists()?1:0;if(d.exists()){const{id,...x}=clean(u.uid,d.data());S.me[r]={...x,r:same?S.me[r].r:x.r}}}
+  for(const[r,d]of[['p',p],['t',t]])if(S.want!=r){S.done[r]=d.exists()?1:0;if(d.exists()){const{id,...x}=clean(u.uid,d.data());S.me[r]={...x,r:same&&S.me[r].name?S.me[r].r:x.r}}}
   l.docs.forEach(d=>{const x=d.data();if(S.seen[x.side])S.seen[x.side][x.to]=1});S.uid=u.uid;
   if(S.want){S.role=S.want;await saveProfile(S.want);S.want=null;S.tab='deck';S.v='main'}
   else if(S.v!='wiz'&&S.v!='chat'){if(!S.done[S.role]&&S.done[other(S.role)])S.role=other(S.role);S.v=S.done[S.role]?'main':'home'}
   if(S.v=='chat')S.v='main';
   ready=true;listen();if(S.invite&&S.auto&&S.done.p)return join();if(S.invite&&S.v!='wiz')S.v='invite';render()
  }catch(e){ready=true;fail(e);S.v='auth';render()}}
-async function join(){const id=S.invite;S.invite=null;S.auto=false;history.replaceState(null,'',location.pathname);S.role='p';S.v='main';S.tab='deck';save();
- if(id==U.uid)return render();
+async function join(){const id=S.invite;if(id==U.uid){S.auto=false;S.v='invite';save();return render()}S.invite=null;S.auto=false;history.replaceState(null,'',location.pathname);S.role='p';S.v='main';S.tab='deck';save();
  if(S.seen.p[id]!=1){S.seen.p[id]=1;try{await sendLike('p',id);const x=await getProf('t',id);render();toast(`הבקשה נשלחה אל ${x.name}. כשיאשרו, השיחה תיפתח בהתאמות.`);return}catch(e){delete S.seen.p[id];render();return fail(e)}}render()}
 
 // ציורים
@@ -269,7 +268,7 @@ ${WEBVIEW?'<p>כדי להיכנס עם Google, פתח את האתר בדפדפן
 <form id="ef"><input class="fld" id="em" type="email" autocomplete="email" placeholder="אימייל" aria-label="אימייל" dir="ltr" required><input class="fld" id="pw" type="password" autocomplete="current-password" placeholder="סיסמה, לפחות 6 תווים" aria-label="סיסמה" minlength="6" required><button>המשך עם אימייל</button></form><button class="lnk" id="fg">שכחתי סיסמה</button></div></div></div>`;
  const age=$('age');age.onchange=()=>{S.age=age.checked;save()};
  const go=async f=>{if(!S.age)return toast('צריך לאשר גיל ותנאים');if(busy)return;busy=true;try{await f()}catch(e){const c=e.code||'';toast(/popup-closed|cancelled-popup/.test(c)?'ההתחברות בוטלה':/popup-blocked/.test(c)?'הדפדפן חסם את החלון. נסה שוב או היכנס עם אימייל.':/wrong-password|invalid-credential/.test(c)?'האימייל הזה כבר רשום, והסיסמה לא נכונה':/invalid-email/.test(c)?'האימייל לא תקין':/weak-password/.test(c)?'הסיסמה קצרה מדי':/too-many/.test(c)?'יותר מדי ניסיונות. נסה עוד כמה דקות.':/unauthorized-domain/.test(c)?'צריך להוסיף את כתובת האתר ל־Authorized domains ב־Firebase':/operation-not-allowed/.test(c)?'צריך להפעיל את שיטת ההתחברות ב־Firebase':'ההתחברות לא הצליחה. נסה שוב.')}busy=false};
- if($('gg'))$('gg').onclick=()=>go(()=>signInWithPopup(auth,new GoogleAuthProvider()));
+ if($('gg'))$('gg').onclick=()=>go(()=>{const g=new GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});return signInWithPopup(auth,g)});
  $('ef').onsubmit=e=>{e.preventDefault();const m=$('em').value.trim(),p=$('pw').value;go(async()=>{try{await createUserWithEmailAndPassword(auth,m,p)}catch(e){if(e.code!='auth/email-already-in-use')throw e;await signInWithEmailAndPassword(auth,m,p)}})};
  $('fg').onclick=async()=>{const m=$('em').value.trim();if(!m)return toast('כתוב קודם את האימייל');try{await sendPasswordResetEmail(auth,m)}catch(e){}toast('אם האימייל רשום, נשלח אליו קישור לאיפוס.')}}
 function priv(){app.innerHTML=`<header class="top"><button data-a="unpriv" aria-label="חזרה">${ic('b')}</button><h3 style="flex:1">תנאים ופרטיות</h3></header><div class="txtp"><p><b>מה רואים עליך.</b> משתמשים רשומים רואים את השם, העמדה, הרמה, הימים, העיר ומיקום על המפה. המיקום של שחקן מעוגל לכקילומטר. המיקום של קבוצה הוא המגרש שסימנתם, וכרטיס קבוצה נפתח גם לא־רשומים דרך קישור שיתוף.</p><p><b>מה לא רואים.</b> האימייל שלך לא מוצג לאף משתמש.</p><p><b>איפה זה נשמר.</b> הנתונים נשמרים ב־Firebase של Google. המפה והחיפוש מגיעים מ־OpenStreetMap, והוא מקבל את כתובת הרשת שלך ואת מה שחיפשת.</p><p><b>הודעות.</b> שיחה פתוחה רק לשני הצדדים בהתאמה. מנהל האתר יכול לגשת אליה כדי לטפל בדיווח.</p><p><b>מחיקה.</b> אפשר למחוק את החשבון בכל רגע מהפרופיל. הודעות שכבר שלחת עשויות להישאר בשרת, אבל השיחה נסגרת לשני הצדדים.</p><p><b>בטיחות.</b> האתר מיועד לבני 18 ומעלה ולא בודק זהות. נפגשים במגרש ציבורי, לא מעבירים כסף מראש, ומדווחים על מי שמתנהג לא בסדר. המשחק על אחריות המשתתפים.</p>${window.CONTACT_EMAIL?`<p><b>יצירת קשר.</b> <span dir="ltr">${esc(window.CONTACT_EMAIL)}</span></p>`:''}</div>`}
@@ -307,6 +306,7 @@ async function unmatch(report){const m=matches.find(m=>m.id==S.cur);if(!m)return
 async function wipe(){if(Date.now()-Date.parse(U.metadata.lastSignInTime)>4*6e4){sheet('צריך להתחבר מחדש','כדי למחוק חשבון, Firebase דורש התחברות טרייה. התנתק, היכנס שוב ומחק.',[['התנתק עכשיו','out'],['ביטול','close']]);return}
  try{const uid=U.uid,l=await getDocs(query(collection(db,'likes'),where('from','==',uid)));await Promise.all([...l.docs.map(d=>deleteDoc(d.ref)),...matches.map(m=>deleteDoc(doc(db,'matches',m.id)))]);await deleteDoc(doc(db,'players',uid));await deleteDoc(doc(db,'teams',uid));const u=U;S=fresh();save();await deleteUser(u);toast('החשבון נמחק')}catch(e){fail(e)}}
 async function invite(){if(!inv||inv.id!=S.invite){app.innerHTML='<div class="empty"><h2>רגע</h2></div>';try{const d=await getDoc(doc(db,'teams',S.invite));inv={id:S.invite,x:d.exists()?clean(d.id,d.data()):null}}catch(e){inv={id:S.invite,x:null}}}if(S.v!='invite')return;const x=inv.x;
+ if(U&&S.invite==U.uid){app.innerHTML=`<div class="empty"><h2>זאת הקבוצה שלך</h2><p>אתה מחובר עם החשבון שפתח את הקבוצה, ואי אפשר להצטרף לעצמך. שלח את הקישור לשחקנים, או היכנס עם חשבון אחר כדי לנסות.</p>${x&&S.done.t?`<a class="big" target="_blank" rel="noopener" href="${esc(wa(inviteText()))}">שתף בוואטסאפ</a>`:''}<button class="ghost" data-a="mine">לקבוצה שלי</button><button class="ghost" data-a="swap">היכנס עם חשבון אחר</button></div>`;return}
  if(!x||!x.active){S.invite=null;save();app.innerHTML=`<div class="empty"><h2>המקום כבר נתפס</h2><p>הקבוצה הזאת לא מחפשת עכשיו. יש עוד קבוצות.</p><button class="big" data-a="role" data-x="p">מצא לי קבוצה אחרת</button></div>`;return}
  app.innerHTML=`<div class="top"><h3>חסר אחד</h3></div><div class="deck in"><article class="card" style="cursor:default;touch-action:auto">${art(x,false)}<div class="inf"><h3>${esc(x.name)}</h3><p><b>${line(x,false)}</b></p><p>${when(x,false)}</p><p>${esc(x.near)}</p></div></article></div><div class="wiz" style="flex:none"><button class="big" data-a="join">אני בפנים</button><button class="ghost" data-a="skip">הצג לי עוד קבוצות</button></div>`}
 function home(){app.innerHTML=`<div class="home"><div class="pic">${pitch({sel:2,color:'#e4342b',slice:1,label:'מגרש עם שחקן אחד חסר'})}</div><div class="txt" style="padding-top:18px"><h1>חסר אחד</h1><p style="font-size:18px">מחברים בין שחקנים לקבוצות באזור שלך.</p><button class="big" data-a="role" data-x="p">אני שחקן, מחפש קבוצה</button><button class="ghost" data-a="role" data-x="t">אני מנהל קבוצה, מחפש שחקן</button>${U?'<button class="lnk" data-a="out">התנתק</button>':'<button class="lnk" data-a="login">כבר יש לי חשבון</button>'}</div></div>`}
@@ -340,7 +340,9 @@ function act(a,x){const m=me();
  else if(a=='active'){m.active=!m.active;store(S.role)}
  else if(a=='edit'){edit=true;S.step=+x;S.v='wiz'}
  else if(a=='flip'){S.role=other(S.role);S.hist=[];S.step=0;S.v=S.done[S.role]?'main':'wiz';S.tab='deck'}
- else if(a=='out'){S.v='home';S.want=null;save();signOut(auth).catch(fail);return}
+ else if(a=='out'){S.v='home';S.want=null;S.done={};S.me={p:blank(),t:blank()};save();signOut(auth).catch(fail);return}
+ else if(a=='mine'){S.invite=null;history.replaceState(null,'',location.pathname);S.role='t';S.tab='deck';S.v=S.done.t?'main':'wiz'}
+ else if(a=='swap'){S.v='invite';S.want=null;S.done={};S.me={p:blank(),t:blank()};save();signOut(auth).catch(fail);return}
  else if(a=='askdel')return sheet('למחוק את החשבון?','הפרופיל, ההתאמות והשיחות יימחקו, ואי אפשר לשחזר.',[['כן, מחק','wipe'],['ביטול','close']]);
  else if(a=='wipe'){app.querySelector('.sheet')?.remove();return wipe()}
  else if(a=='join'){if(U&&S.done.p)return join();S.auto=true;S.role='p';S.step=0;edit=false;S.v='wiz'}
