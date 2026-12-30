@@ -6,7 +6,7 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
 
     function validProfile(d) {
-      return d.keys().hasOnly(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at'])
+      return d.keys().hasOnly(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at','logo','photo'])
         && d.keys().hasAll(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 18
         && d.pos is int && d.pos >= 0 && d.pos <= 4
@@ -20,21 +20,31 @@ service cloud.firestore {
         && d.color is string && d.color.size() == 7
         && d.num is int && d.num >= 1 && d.num <= 99
         && d.active is bool
+        && d.get('logo', 'x0') is string && d.get('logo', 'x0').matches('^x[0-9]{1,2}$')
         && d.at == request.time;
+    }
+
+    // Small JPEG kept inside the player document
+    function validPhoto(d) {
+      return d.get('photo', '') is string
+        && (d.get('photo', '') == ''
+          || (d.photo.size() <= 40000 && d.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
     }
 
     // Team cards open from a shared link, so a single one is readable without signing in
     match /teams/{uid} {
       allow get: if true;
       allow list: if signed() && request.query.limit <= 300;
-      allow create, update: if signed() && me() == uid && validProfile(request.resource.data);
+      allow create, update: if signed() && me() == uid && validProfile(request.resource.data)
+        && !('photo' in request.resource.data);
       allow delete: if signed() && me() == uid;
     }
 
     match /players/{uid} {
       allow get: if signed();
       allow list: if signed() && request.query.limit <= 300;
-      allow create, update: if signed() && me() == uid && validProfile(request.resource.data);
+      allow create, update: if signed() && me() == uid && validProfile(request.resource.data)
+        && validPhoto(request.resource.data);
       allow delete: if signed() && me() == uid;
     }
 
