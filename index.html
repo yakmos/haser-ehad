@@ -112,8 +112,7 @@ form{display:flex;gap:8px;padding:0 16px 14px}form input{flex:1;border:0;border-
 .list .big,.list .ghost{margin-top:10px}
 #shell{height:100%;max-width:480px;margin:auto;background:var(--g);display:flex;flex-direction:column;overflow:hidden}
 #app{height:auto;flex:1;min-height:0;width:100%;max-width:none;margin:0}
-#brand{display:flex;justify-content:center;align-items:center;gap:8px;height:48px;flex:none;background:var(--gd);font:700 28px/1 Karantina,Heebo,sans-serif}#brand svg{width:34px;height:34px}
-#shell[data-v=home] #brand{display:none}.home .logo{width:92px;height:92px;margin-bottom:-6px}
+.home .logo{width:92px;height:92px;margin-bottom:-6px}
 .em{display:block;flex:none;width:52px;height:52px}.em>*{width:100%;height:100%;display:block;object-fit:cover}.em.rd{border-radius:50%;overflow:hidden;border:2px solid #fff;background:#fff}
 .pin .em{width:56px;height:56px}.jp{background:none;box-shadow:none;padding:0}.jp .em{width:100%;height:100%;filter:drop-shadow(0 1px 2px #0007)}.jp.on{background:none}.jp.on .em{filter:drop-shadow(0 0 0 #000) drop-shadow(0 0 5px var(--y)) drop-shadow(0 0 3px var(--y))}
 .card .art>.em{position:absolute;bottom:12px;inset-inline-start:14px;width:92px;height:92px;filter:drop-shadow(0 3px 4px #0005)}.card .art>img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
@@ -123,7 +122,7 @@ form{display:flex;gap:8px;padding:0 16px 14px}form input{flex:1;border:0;border-
 label.up{display:grid;place-items:center;cursor:pointer;min-height:50px}label.up:focus-within{outline:3px solid #fff}label.up input{position:absolute;opacity:0;width:1px;height:1px}
 .duo{display:flex;justify-content:center;align-items:center;gap:14px}.duo .em{width:76px;height:76px}
 </style></head><body>
-<div id="shell"><header id="brand"></header><div id="app"><div class="empty"><h2>חסר אחד</h2><p>רגע, עולים למגרש</p></div></div></div>
+<div id="shell"><div id="app"><div class="empty"><h2>חסר אחד</h2><p>רגע, עולים למגרש</p></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="config.js"></script>
 <script type="module">
@@ -269,7 +268,6 @@ ${n?`<text x="50" y="98" text-anchor="middle" font-family="Karantina" font-weigh
 const PH=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 const em=(x,k=x.k)=>`<span class="em ${k=='p'?'rd':''}">${k=='t'?crest(x.logo,x.color):x.photo?`<img src="${x.photo}" alt="">`:face(x.logo,x.color)}</span>`;
 async function shrink(file){const url=URL.createObjectURL(file);try{const i=new Image();i.src=url;await i.decode();const c=document.createElement('canvas'),z=Math.min(i.naturalWidth,i.naturalHeight);if(!z)throw 0;c.width=c.height=320;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,320,320);g.drawImage(i,(i.naturalWidth-z)/2,(i.naturalHeight-z)/3,z,z,0,0,320,320);for(let q=.8;q>.2;q-=.1){const d=c.toDataURL('image/jpeg',q);if(d.length<=40000&&PH.test(d))return d}throw 0}finally{URL.revokeObjectURL(url)}}
-$('brand').innerHTML=mark+'<span>חסר אחד</span>';
 const days=x=>x.days.map(d=>d==today?'היום':DAY[d]).join(', ');
 const line=(x,t=T())=>t?`${POS[x.pos]} · ${LV[x.lvl]}`:`חסר ${x.pos==4?'שחקן':POS[x.pos]} · ${LV[x.lvl]}`;
 const when=(x,t=T())=>t?`פנוי: ${days(x)}`:`${days(x)} ב־${x.time}`;
@@ -369,7 +367,7 @@ async function invite(){if(!inv||inv.id!=S.invite){app.innerHTML='<div class="em
  app.innerHTML=`<div class="deck in" style="margin-top:16px"><article class="card" style="cursor:default;touch-action:auto">${art(x,false)}<div class="inf"><h3>${esc(x.name)}</h3><p><b>${line(x,false)}</b></p><p>${when(x,false)}</p><p>${esc(x.near)}</p></div></article></div><div class="wiz" style="flex:none"><button class="big" data-a="join">אני בפנים</button><button class="ghost" data-a="skip">הצג לי עוד קבוצות</button></div>`}
 function home(){app.innerHTML=`<div class="home"><div class="pic">${pitch({sel:2,color:'#e4342b',slice:1,label:'מגרש עם שחקן אחד חסר'})}</div><div class="txt" style="padding-top:18px"><div class="logo">${mark}</div><h1>חסר אחד</h1><p style="font-size:18px">מחברים בין שחקנים לקבוצות באזור שלך.</p><button class="big" data-a="role" data-x="p">אני שחקן, מחפש קבוצה</button><button class="ghost" data-a="role" data-x="t">אני מנהל קבוצה, מחפש שחקן</button>${U?'<button class="lnk" data-a="out">התנתק</button>':'<button class="lnk" data-a="login">כבר יש לי חשבון</button>'}</div></div>`}
 let back='home';
-const render=()=>{$('shell').dataset.v=S.v=='main'||S.v=='chat'?(U?S.v:'home'):S.v;if(S.v!='chat'&&chatSub){chatSub();chatSub=null}({home,wiz,main:U?main:home,chat:U?chat:home,auth:login,priv,invite}[S.v]||home)()};
+const render=()=>{if(S.v!='chat'&&chatSub){chatSub();chatSub=null}({home,wiz,main:U?main:home,chat:U?chat:home,auth:login,priv,invite}[S.v]||home)()};
 const store=(role)=>saveProfile(role).then(()=>{pool[role]=null}).catch(fail);
 function act(a,x){const m=me();
  if(a=='role'){S.role=x;S.step=0;edit=false;S.tab='deck';S.v=U&&S.done[x]?'main':'wiz'}
