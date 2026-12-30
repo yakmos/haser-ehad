@@ -6,7 +6,7 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
 
     function validProfile(d) {
-      return d.keys().hasOnly(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at','logo','photo'])
+      return d.keys().hasOnly(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at','logo','photo','born'])
         && d.keys().hasAll(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 18
         && d.pos is int && d.pos >= 0 && d.pos <= 4
@@ -31,12 +31,21 @@ service cloud.firestore {
           || (d.photo.size() <= 40000 && d.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')));
     }
 
+    // Approximate birth month as a month count (year * 12 + month). Players must be 18 or older;
+    // one month of slack covers the time zone difference
+    function validBorn(d) {
+      return !('born' in d)
+        || (d.born is int
+          && request.time.year() * 12 + request.time.month() - 1 - d.born >= 215
+          && request.time.year() * 12 + request.time.month() - 1 - d.born <= 984);
+    }
+
     // Team cards open from a shared link, so a single one is readable without signing in
     match /teams/{uid} {
       allow get: if true;
       allow list: if signed() && request.query.limit <= 300;
       allow create, update: if signed() && me() == uid && validProfile(request.resource.data)
-        && !('photo' in request.resource.data);
+        && !('photo' in request.resource.data) && !('born' in request.resource.data);
       allow delete: if signed() && me() == uid;
     }
 
@@ -44,7 +53,7 @@ service cloud.firestore {
       allow get: if signed();
       allow list: if signed() && request.query.limit <= 300;
       allow create, update: if signed() && me() == uid && validProfile(request.resource.data)
-        && validPhoto(request.resource.data);
+        && validPhoto(request.resource.data) && validBorn(request.resource.data);
       allow delete: if signed() && me() == uid;
     }
 
