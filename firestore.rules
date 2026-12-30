@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at'])
+        && d.keys().hasAll(['name','pos','lvl','days','time','lon','lat','near','r','color','num','active','at'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 18
+        && d.pos is int && d.pos >= 0 && d.pos <= 4
+        && d.lvl is int && d.lvl >= 0 && d.lvl <= 3
+        && d.days is list && d.days.size() >= 1 && d.days.size() <= 7
+        && d.time is string && d.time.size() == 5
+        && d.lon is number && d.lon > 34 && d.lon < 36
+        && d.lat is number && d.lat > 29 && d.lat < 34
+        && d.near is string && d.near.size() <= 40
+        && d.r is int && d.r >= 5 && d.r <= 80
+        && d.color is string && d.color.size() == 7
+        && d.num is int && d.num >= 1 && d.num <= 99
+        && d.active is bool
+        && d.at == request.time;
+    }
+
+    // Team cards open from a shared link, so a single one is readable without signing in
+    match /teams/{uid} {
+      allow get: if true;
+      allow list: if signed() && request.query.limit <= 300;
+      allow create, update: if signed() && me() == uid && validProfile(request.resource.data);
+      allow delete: if signed() && me() == uid;
+    }
+
+    match /players/{uid} {
+      allow get: if signed();
+      allow list: if signed() && request.query.limit <= 300;
+      allow create, update: if signed() && me() == uid && validProfile(request.resource.data);
+      allow delete: if signed() && me() == uid;
+    }
+
+    // Like id: playerUid_teamUid_side, side = who sent it ('p' player, 't' team)
+    function validLike(d, id) {
+      return d.keys().hasOnly(['from','to','side','at'])
+        && d.from == me() && d.to is string && d.to != me()
+        && d.at == request.time
+        && ((d.side == 'p' && id == d.from + '_' + d.to + '_p'
+              && exists(/databases/$(database)/documents/teams/$(d.to)))
+         || (d.side == 't' && id == d.to + '_' + d.from + '_t'
+              && exists(/databases/$(database)/documents/players/$(d.to))));
+    }
+
+    match /likes/{id} {
+      allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
+      allow create, update: if signed() && validLike(request.resource.data, id);
+      allow delete: if signed() && resource.data.from == me();
+    }
+
+    // Match id: playerUid_teamUid. Can only be created when both likes exist
+    match /matches/{id} {
+      allow read, delete: if signed() && me() in resource.data.users;
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['p','t','users','last','lastBy','lastAt'])
+        && id == request.resource.data.p + '_' + request.resource.data.t
+        && request.resource.data.users == [request.resource.data.p, request.resource.data.t]
+        && me() in request.resource.data.users
+        && request.resource.data.last == ''
+        && request.resource.data.lastBy == ''
+        && request.resource.data.lastAt == request.time
+        && exists(/databases/$(database)/documents/likes/$(id + '_p'))
+        && exists(/databases/$(database)/documents/likes/$(id + '_t'));
+      allow update: if signed() && me() in resource.data.users
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last','lastBy','lastAt'])
+        && request.resource.data.last is string && request.resource.data.last.size() <= 300
+        && request.resource.data.lastBy == me()
+        && request.resource.data.lastAt == request.time;
+
+      match /msgs/{msg} {
+        function member() {
+          return signed() && me() in get(/databases/$(database)/documents/matches/$(id)).data.users;
+        }
+        allow read: if member();
+        allow create: if member()
+          && request.resource.data.keys().hasOnly(['from','text','at'])
+          && request.resource.data.from == me()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 300
+          && request.resource.data.at == request.time;
+      }
+    }
+
+    // Reports are visible only to you, in the Firebase console
+    match /reports/{id} {
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['from','about','match','at'])
+        && request.resource.data.from == me()
+        && request.resource.data.about is string && request.resource.data.about.size() <= 128
+        && request.resource.data.match is string && request.resource.data.match.size() <= 260
+        && request.resource.data.at == request.time;
+    }
+  }
+}

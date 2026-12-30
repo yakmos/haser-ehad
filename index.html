@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>חסר אחד</title>
+<meta name="description" content="מחברים בין שחקני כדורגל לקבוצות באזור שלך.">
+<meta name="theme-color" content="#0e6b3a">
+<meta property="og:title" content="חסר אחד">
+<meta property="og:description" content="חסר לכם שחקן? מחפש קבוצה? מוצאים אחד את השני לפי אזור.">
+<meta property="og:image" content="https://yakmos.github.io/haser-ehad/og.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Karantina:wght@700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--g:#0e6b3a;--gd:#0a4c2a;--gl:#17814a;--y:#ffe03b;--ink:#0b2316;--w:#fff;--mut:#50665a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--gd);color:var(--w);font:16px/1.5 Heebo,Arial,sans-serif;overflow:hidden}
+#app{height:100%;max-width:480px;margin:auto;background:var(--g);position:relative;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,h3{font-family:Karantina,Heebo,sans-serif;font-weight:700;line-height:.95;margin:0;text-wrap:balance}
+h2{font-size:52px}h3{font-size:34px}p{margin:0}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;min-height:44px;padding:0 12px}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+.big{background:var(--y);color:var(--ink);font-weight:700;font-size:18px;border-radius:16px;min-height:58px;width:100%;transition:transform .12s}
+.big:active{transform:scale(.97)}.big:disabled{background:#ffffff2e;color:#ffffffb0;cursor:default}
+.ghost{background:#ffffff24;font-weight:500;border-radius:16px;min-height:58px;width:100%}
+.in{animation:in .32s cubic-bezier(.2,.8,.2,1)}@keyframes in{from{transform:translateX(-36px);opacity:0}}
+.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(.7);opacity:0}}
+svg{display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.home{flex:1;display:flex;flex-direction:column;min-height:0}
+.home .pic{flex:1;min-height:0}.home .pic svg{width:100%;height:100%}
+.home .txt{padding:4px 20px 20px;display:grid;gap:10px}
+.home h1{font-size:clamp(68px,22vw,104px);line-height:.8}
+.home small{font-size:13px;text-align:center;opacity:.85}
+
+.wiz{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 20px 20px;gap:14px}
+.bar{display:flex;align-items:center;gap:6px}.bar button{width:44px;padding:10px;margin-inline-start:-10px}
+.bar i{flex:1;height:6px;border-radius:3px;background:#ffffff38}.bar i.on{background:var(--y)}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.name{background:none;border:0;border-bottom:3px solid var(--y);font-size:30px;font-weight:700;padding:10px 0;width:100%;border-radius:0;outline:0}
+.name::placeholder{color:#ffffff9c;font-weight:400}
+.sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{width:46px;height:46px;border-radius:50%;border:3px solid #ffffff50}.sw [aria-pressed=true]{border-color:var(--y);box-shadow:0 0 0 3px var(--ink)}
+.opt{display:grid;gap:10px}.opt button{background:#ffffff1f;border-radius:16px;min-height:64px;text-align:start;padding:8px 18px;font-size:19px;font-weight:700}
+.opt button[aria-pressed=true],.chips [aria-pressed=true]{background:var(--y);color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{background:#ffffff1f;border-radius:14px;font-weight:700;flex:1 0 21%;min-height:56px}
+.hrs button{flex:1 0 15%;padding:0}
+.fit{flex:1;min-height:0}.fit svg{width:100%;height:100%}.pk{cursor:pointer}
+
+.map{position:relative;flex:1;min-height:0;overflow:hidden;background:#69bfe6;touch-action:none;color:var(--ink);cursor:grab}
+.zoom{position:absolute;inset-inline-end:10px;bottom:10px;display:grid;background:#fff;border-radius:12px;overflow:hidden}.zoom button{width:44px;font-size:24px;font-weight:700;padding:0}
+.find{position:absolute;top:10px;inset-inline:10px;z-index:2}
+.find input{width:100%;border:0;border-radius:14px;padding:13px 16px;background:#fff;color:var(--ink)}
+.find input::placeholder{color:var(--mut)}
+.find div{background:#fff;border-radius:14px;margin-top:6px;overflow:hidden}.find div button{display:block;width:100%;text-align:start;padding:0 16px}
+.rng{display:grid;gap:2px}.rng label{display:flex;justify-content:space-between;font-weight:500}.rng b{font-size:18px}
+input[type=range]{width:100%;height:36px;accent-color:var(--y);margin:0}
+
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:8px}
+.top h3{white-space:nowrap}
+.tog{background:#ffffff24;border-radius:22px;font-weight:500;font-size:15px}.tog[aria-pressed=true]{background:var(--y);color:var(--ink);font-weight:700}
+.main{flex:1;min-height:0;display:flex;flex-direction:column}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--gd)}
+nav button{padding:8px 0;font-size:13px;display:grid;justify-items:center;gap:2px;color:#ffffffc4}nav [aria-current]{color:var(--y);font-weight:700}
+nav svg,.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.deck{flex:1;min-height:0;position:relative;margin:0 16px}
+.card{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:#fff;color:var(--ink);display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.card.back{transform:scale(.95) translateY(16px);filter:brightness(.8)}
+.card .art{flex:1;min-height:0;position:relative}.card .art svg{width:100%;height:100%}
+.card .inf{padding:14px 18px 16px;display:grid;gap:4px}
+.card h3{font-size:44px}.row{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.pct{font:700 44px/.9 Karantina,sans-serif;color:var(--g);white-space:nowrap}
+.why{display:grid;gap:7px;margin-top:6px;font-size:14px}.why div{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px}
+.why i{height:8px;border-radius:4px;background:#dfe9e2;overflow:hidden}.why i::after{content:"";display:block;height:100%;width:var(--p);background:var(--g);border-radius:4px}
+.st{position:absolute;top:22px;font:700 46px/1 Karantina,sans-serif;padding:6px 16px;border-radius:12px;opacity:0;z-index:2}
+.yes{left:18px;background:var(--y);color:var(--ink);rotate:-9deg}.no{right:18px;background:var(--ink);color:#fff;rotate:9deg}
+.act{display:flex;justify-content:center;align-items:center;gap:18px;padding:26px 0 14px;direction:ltr}
+.act button{border-radius:50%;padding:0;display:grid;place-items:center;width:64px;height:64px;background:#fff;color:var(--ink);transition:transform .12s}.act button:active{transform:scale(.88)}
+.act .u{width:48px;height:48px;background:#ffffff2b;color:#fff}.act .l{background:var(--y)}.act button:disabled{opacity:.4}
+.act svg{width:30px;height:30px;stroke-width:3}.act .u svg{width:22px;height:22px}
+.empty{flex:1;display:grid;align-content:center;gap:14px;padding:20px;text-align:center}
+.under{padding:12px 16px 14px}
+.pin{display:flex;gap:12px;align-items:center}.pin>svg{width:52px;height:52px;flex:none}.pin>div{flex:1}.pin p{font-size:14px}
+.pin .big{width:auto;min-height:48px;padding:0 18px;font-size:16px}
+.list{flex:1;overflow-y:auto;padding:0 16px 16px}
+.it{display:flex;width:100%;gap:14px;align-items:center;text-align:start;padding:12px 0;border-bottom:1px solid #ffffff2e}.it svg{width:52px;height:52px;flex:none}.it b{display:block;font-size:18px}.it span{font-size:14px;opacity:.9}
+.over{position:absolute;inset:0;z-index:9;background:var(--y);color:var(--ink);display:flex;flex-direction:column;padding:28px 20px 20px;gap:12px;text-align:center}
+.over h2{font-size:clamp(60px,19vw,88px);line-height:.82}.over .big{background:var(--ink);color:#fff;flex:none}.over .ghost{background:none;min-height:48px;flex:none;font-weight:700}
+.msgs{flex:1;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:8px}
+.msgs p{max-width:80%;padding:10px 14px;border-radius:18px;background:#fff;color:var(--ink);align-self:end;overflow-wrap:anywhere}.msgs .me{background:var(--y);align-self:start}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:8px 16px}.quick button{flex:none;border-radius:22px;background:#ffffff24;font-size:15px}
+form{display:flex;gap:8px;padding:0 16px 14px}form input{flex:1;border:0;border-radius:16px;padding:12px 16px;background:#fff;color:var(--ink)}form button{background:var(--y);color:var(--ink);border-radius:16px;font-weight:700}
+.note{font-size:13px;opacity:.85;text-align:center;padding:4px 16px}
+/* תוספות לגרסה החיה */
+.map{touch-action:auto;isolation:isolate}.lf{position:absolute;inset:0;font-family:inherit}
+.find{z-index:1000}.find .f{display:flex;gap:8px;margin:0;padding:0}.find .f button{flex:none;width:50px;padding:0;background:#fff;color:var(--ink);border-radius:14px;margin:0;display:grid;place-items:center}
+.jp{background:#fff;border-radius:50%;padding:4px;box-shadow:0 1px 4px #0005}.jp svg{width:100%;height:100%}.jp.far{opacity:.4}.jp.on{background:var(--y);opacity:1;scale:1.35;z-index:999!important}
+.card .tag{position:absolute;top:14px;inset-inline-start:14px;background:var(--y);color:var(--ink);font-weight:700;border-radius:12px;padding:4px 12px}
+.fld{width:100%;border:0;border-radius:16px;padding:16px;background:#fff;color:var(--ink)}
+.auth{display:grid;gap:12px}.auth form{display:grid;gap:10px;padding:0}.auth form button{min-height:58px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:24px;height:24px;accent-color:var(--y);flex:none}
+.lnk{text-decoration:underline;font-weight:500}a.big,a.ghost{display:grid;place-items:center;text-decoration:none;text-align:center}a.big{color:var(--ink)}a.ghost{color:#fff}
+.g{background:#fff;color:var(--ink);font-weight:700;border-radius:16px;min-height:58px}
+.sub{font-weight:700;padding:14px 0 2px}.dot{background:var(--y);color:var(--ink);border-radius:10px;padding:0 7px;font-size:13px;font-weight:700}
+.wait{display:flex;gap:10px;align-items:center;border-bottom:1px solid #ffffff2e}.wait .it{border:0;flex:1}.wait>button:not(.it){flex:none;border-radius:14px;font-weight:700}.wait .ok{background:var(--y);color:var(--ink)}
+.switch{display:flex;justify-content:space-between;align-items:center;width:100%;background:#ffffff1f;border-radius:16px;min-height:64px;padding:8px 18px;font-weight:700;margin:6px 0 10px;text-align:start}.switch i{width:52px;height:30px;border-radius:15px;background:#ffffff40;position:relative;flex:none}.switch i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}.switch[aria-checked=true] i{background:var(--y)}.switch[aria-checked=true] i::after{inset-inline-start:25px;background:var(--ink)}
+.toast{position:absolute;inset-inline:16px;bottom:84px;z-index:2000;background:var(--ink);color:#fff;border-radius:16px;padding:14px 18px;text-align:center;font-weight:500}
+.over{z-index:1500}.sheet{position:absolute;inset:0;z-index:1500;background:#04190db8;display:flex;align-items:end}.sheet>div{background:#fff;color:var(--ink);width:100%;border-radius:26px 26px 0 0;padding:24px 20px;display:grid;gap:10px}.sheet .ghost{background:#e8eee9}
+.txtp{overflow-y:auto;flex:1;padding:0 20px 20px}.txtp p{margin-bottom:12px}
+.list .big,.list .ghost{margin-top:10px}
+</style></head><body>
+<div id="app"><div class="empty"><h2>חסר אחד</h2><p>רגע, עולים למגרש</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import{getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,deleteUser}from'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import{getFirestore,doc,getDoc,getDocs,setDoc,deleteDoc,addDoc,collection,query,where,orderBy,limit,limitToLast,onSnapshot,writeBatch,serverTimestamp}from'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+
+const app=document.getElementById('app'),$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const POS=['שוער','בלם','קשר','חלוץ','כל עמדה'],LV=['בשביל הכיף','חובב קבוע','רמה גבוהה','שיחקתי בליגה'],DAY=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],HR=['18:00','19:00','20:00','21:00','22:00'];
+const COL=['#e4342b','#1d55c9','#ff8a1f','#111c17','#8b2fa8','#12a5b8','#f5f5f0','#d81f6b'];
+// שם, קו אורך, קו רוחב. לחיפוש מהיר; כל יישוב אחר נמצא דרך OpenStreetMap
+const CITY=[['תל אביב',34.782,32.085],['חיפה',34.99,32.80],['ירושלים',35.213,31.768],['באר שבע',34.791,31.252],['אילת',34.952,29.557],['נתניה',34.857,32.321],['אשדוד',34.65,31.801],['טבריה',35.531,32.792],['קריית שמונה',35.57,33.207],['עפולה',35.289,32.608],['חדרה',34.92,32.434],['ראשון לציון',34.80,31.965],['עכו',35.08,32.928],['כרמיאל',35.30,32.914],['אשקלון',34.572,31.669],['קריית גת',34.77,31.61],['דימונה',35.033,31.07],['נהריה',35.095,33.006],['מודיעין',35.01,31.898],['טירת כרמל',34.971,32.76],['נצרת',35.298,32.70],['פתח תקווה',34.887,32.084],['כפר סבא',34.907,32.178],['צפת',35.496,32.965],['יקנעם',35.105,32.659],['עתלית',34.94,32.69],['זכרון יעקב',34.954,32.572],['רחובות',34.811,31.893],['בית שמש',34.988,31.747],['קריית אתא',35.106,32.81],['נשר',35.04,32.77],['קריית ביאליק',35.085,32.835],['בית שאן',35.50,32.50],['הרצליה',34.843,32.165],['רעננה',34.871,32.184],['רמת גן',34.824,32.07],['חולון',34.78,32.015],['לוד',34.89,31.951],['שדרות',34.596,31.525],['אופקים',34.62,31.315],['ערד',35.213,31.259],['מצפה רמון',34.80,30.61],['מג׳ד אל־כרום',35.243,32.92],['אום אל־פחם',35.153,32.517]];
+const today=new Date().getDay();
+const WEBVIEW=/Instagram|FBAN|FBAV|Line\/|; wv\)/.test(navigator.userAgent);
+
+// ---------- Firebase ----------
+const CFG=window.FIREBASE_CONFIG||{};
+let auth,db,U=null;
+const COLL={p:'players',t:'teams'},other=r=>r=='p'?'t':'p';
+
+// ---------- מצב ----------
+const blank=()=>({name:'',pos:null,lvl:null,days:[],time:'20:00',lon:null,lat:null,near:'',r:25,color:COL[0],num:1+Math.floor(Math.random()*22),active:true});
+const fresh=()=>({v:'home',step:0,role:'p',tab:'deck',me:{p:blank(),t:blank()},done:{},seen:{p:{},t:{}},hist:[],read:{},cur:null,now:false,uid:null,want:null,invite:null,auto:false,age:false});
+const KEY='haser-ehad-live-1';let S=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.me)S={...S,...o}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let open=false,pinId=null,edit=false,pool={p:null,t:null},matches=[],inbox=[],prof={},ready=false,subs=[],chatSub=null,inv=null,busy=false;
+const me=()=>S.me[S.role],T=()=>S.role=='t';
+// כל נתון שמגיע ממשתמש אחר עובר ניקוי לפני הצגה
+const num=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;
+const clean=(id,d)=>({id,name:String(d.name||'').slice(0,18),pos:num(d.pos,0,4,4)|0,lvl:num(d.lvl,0,3,0)|0,days:(Array.isArray(d.days)?d.days:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<7).sort(),time:HR.includes(d.time)?d.time:'20:00',lon:num(d.lon,34,36,35),lat:num(d.lat,29,34,32),near:String(d.near||'').slice(0,40),r:num(d.r,5,80,25)|0,color:COL.includes(d.color)?d.color:COL[0],num:num(d.num,1,99,1)|0,active:d.active!==false});
+const dist=(a,b)=>Math.hypot((a.lon-b.lon)*94.6,(a.lat-b.lat)*111.2);
+const calc=x=>{const m=me(),d=dist(m,x),a=[Math.max(0,1-.6*d/m.r),(m.pos==x.pos||m.pos==4||x.pos==4)?1:.25,1-Math.abs(m.lvl-x.lvl)/3,x.days.some(q=>m.days.includes(q))?1:.15];return{d,a,s:Math.round(100*(a[0]*.35+a[1]*.3+a[2]*.2+a[3]*.15))}};
+const all=()=>(pool[S.role]?.list||[]).map(x=>({...x,...calc(x)}));
+const mid=(role,id)=>role=='p'?`${U.uid}_${id}`:`${id}_${U.uid}`;
+const matched=id=>matches.some(m=>m.id==mid(S.role,id));
+const mine=(role=S.role)=>matches.filter(m=>m[role]==U?.uid);
+const oth=m=>m.p==U.uid?m.t:m.p;
+const wants=(role=S.role)=>inbox.filter(l=>l.side==other(role)&&!S.seen[role][l.from]&&!matches.some(m=>m.id==mid(role,l.from)));
+const deck=()=>{const w=new Set(wants().map(l=>l.from));return all().filter(x=>x.d<=me().r&&!S.seen[S.role][x.id]&&!matched(x.id)&&(!S.now||x.days.includes(today))).map(x=>({...x,w:w.has(x.id)})).sort((a,b)=>b.w-a.w||b.s-a.s)};
+const unread=m=>m.lastBy!=U.uid&&(m.at>(S.read[m.id]||0));
+const badge=(role=S.role)=>U?mine(role).filter(unread).length+wants(role).length:0;
+
+// ---------- שרת ----------
+const fail=e=>{console.error(e);toast('משהו לא עבד. בדוק חיבור ונסה שוב.')};
+async function saveProfile(role){const m=S.me[role],k=role=='p'?100:10000; // מיקום של שחקן מעוגל לכקילומטר
+ m.lon=Math.round(m.lon*k)/k;m.lat=Math.round(m.lat*k)/k;
+ await setDoc(doc(db,COLL[role],U.uid),{name:m.name.trim(),pos:m.pos,lvl:m.lvl,days:m.days,time:m.time,lon:m.lon,lat:m.lat,near:m.near,r:m.r,color:m.color,num:m.num,active:m.active,at:serverTimestamp()});S.done[role]=1;save()}
+async function loadPool(){const role=S.role,m=me(),h=pool[role];
+ if(h&&h.r>=m.r&&h.lat==m.lat&&h.lon==m.lon&&Date.now()-h.t<6e5)return;
+ const b=m.r/111,q=await getDocs(query(collection(db,COLL[other(role)]),where('lat','>=',m.lat-b),where('lat','<=',m.lat+b),limit(300)));
+ const list=q.docs.filter(d=>d.id!=U.uid).map(d=>clean(d.id,d.data())).filter(x=>x.active);
+ // מי שבחר אותה עיר מקבל פיזור קטן, כדי שהסימונים לא יסתירו זה את זה
+ const at={};for(const x of list){const k=x.lat.toFixed(3)+x.lon.toFixed(3),i=at[k]=(at[k]??-1)+1;if(i){x.lat+=Math.sin(i*2.4)*.006*Math.sqrt(i);x.lon+=Math.cos(i*2.4)*.007*Math.sqrt(i)}prof[other(role)+x.id]=x}
+ pool[role]={list,r:m.r,lat:m.lat,lon:m.lon,t:Date.now()}}
+async function getProf(role,id){const k=role+id;if(prof[k])return prof[k];const d=await getDoc(doc(db,COLL[role],id));return prof[k]=d.exists()?clean(id,d.data()):{...clean(id,{name:'חשבון שנמחק'}),gone:1}}
+const tried=new Set();
+async function tryMatch(role,id){const k=mid(role,id);if(tried.has(k)||matches.some(m=>m.id==k))return;if(!inbox.some(l=>l.from==id&&l.side==other(role)))return;tried.add(k);
+ const p=role=='p'?U.uid:id,t=role=='p'?id:U.uid;try{await setDoc(doc(db,'matches',k),{p,t,users:[p,t],last:'',lastBy:'',lastAt:serverTimestamp()})}catch(e){/* הצד השני הקדים ויצר */}}
+async function sendLike(role,id){await setDoc(doc(db,'likes',mid(role,id)+'_'+role),{from:U.uid,to:id,side:role,at:serverTimestamp()});await tryMatch(role,id)}
+function listen(){const uid=U.uid;let first=true;const known=new Set();
+ subs.push(onSnapshot(query(collection(db,'matches'),where('users','array-contains',uid)),{includeMetadataChanges:true},async q=>{
+  const ds=q.docs.filter(d=>!(d.metadata.hasPendingWrites&&!known.has(d.id)));
+  matches=ds.map(d=>{const x=d.data();return{id:d.id,p:x.p,t:x.t,last:x.last||'',lastBy:x.lastBy||'',at:x.lastAt?.toMillis?.()??Date.now()}}).sort((a,b)=>b.at-a.at);
+  const nw=matches.filter(m=>!known.has(m.id));nw.forEach(m=>known.add(m.id));
+  await Promise.all(matches.map(m=>getProf(m.p==uid?'t':'p',oth(m)).catch(()=>{})));
+  if(S.v=='chat'&&!matches.some(m=>m.id==S.cur)){S.v='main';S.tab='chat';render()}
+  if(!first&&nw.length)win(nw[0]);first=false;soft()},fail));
+ subs.push(onSnapshot(query(collection(db,'likes'),where('to','==',uid),limit(200)),async q=>{
+  inbox=q.docs.map(d=>d.data()).filter(l=>l.side=='p'||l.side=='t');
+  for(const l of inbox){const r=other(l.side);if(S.seen[r][l.from]==1)tryMatch(r,l.from)}
+  await Promise.all(inbox.map(l=>getProf(l.side,l.from).catch(()=>{})));soft()},fail))}
+function soft(){save();if(S.v=='main'&&S.tab=='chat'&&!app.querySelector('.sheet,.over'))render();else{const n=app.querySelector('nav');if(n)n.outerHTML=nav()}}
+async function onUser(u){U=u;subs.forEach(f=>f());subs=[];chatSub?.();chatSub=null;matches=[];inbox=[];tried.clear();pool={p:null,t:null};prof={};
+ if(!u){ready=true;if(S.v=='main'||S.v=='chat')S.v='home';return render()}
+ try{const[p,t,l]=await Promise.all([getDoc(doc(db,'players',u.uid)),getDoc(doc(db,'teams',u.uid)),getDocs(query(collection(db,'likes'),where('from','==',u.uid),limit(500)))]);
+  const same=S.uid==u.uid;if(!same){S.seen={p:{},t:{}};S.hist=[];S.read={}}
+  for(const[r,d]of[['p',p],['t',t]])if(S.want!=r){S.done[r]=d.exists()?1:0;if(d.exists()){const{id,...x}=clean(u.uid,d.data());S.me[r]={...x,r:same?S.me[r].r:x.r}}}
+  l.docs.forEach(d=>{const x=d.data();if(S.seen[x.side])S.seen[x.side][x.to]=1});S.uid=u.uid;
+  if(S.want){S.role=S.want;await saveProfile(S.want);S.want=null;S.tab='deck';S.v='main'}
+  else if(S.v!='wiz'&&S.v!='chat'){if(!S.done[S.role]&&S.done[other(S.role)])S.role=other(S.role);S.v=S.done[S.role]?'main':'home'}
+  if(S.v=='chat')S.v='main';
+  ready=true;listen();if(S.invite&&S.auto&&S.done.p)return join();if(S.invite&&S.v!='wiz')S.v='invite';render()
+ }catch(e){ready=true;fail(e);S.v='auth';render()}}
+async function join(){const id=S.invite;S.invite=null;S.auto=false;history.replaceState(null,'',location.pathname);S.role='p';S.v='main';S.tab='deck';save();
+ if(id==U.uid)return render();
+ if(S.seen.p[id]!=1){S.seen.p[id]=1;try{await sendLike('p',id);const x=await getProf('t',id);render();toast(`הבקשה נשלחה אל ${x.name}. כשיאשרו, השיחה תיפתח בהתאמות.`);return}catch(e){delete S.seen.p[id];render();return fail(e)}}render()}
+
+// ציורים
+const dk=c=>c=='#f5f5f0'?'#cfd6cf':'#00000038',nc=c=>c=='#f5f5f0'?'#0b2316':'#fff';
+const JP='M34 8 L10 20 L2 44 L18 50 L23 42 V94 H77 V42 L82 50 L98 44 L90 20 L66 8 Q50 24 34 8Z';
+const jin=(c,n)=>`<path d="${JP}" fill="${c}"/><path d="M62 9 L66 8 L90 20 L98 44 L82 50 L77 42 V94 H60 Q70 50 62 9Z" fill="${dk(c)}"/><path d="M34 8 Q50 24 66 8 L61 6 Q50 16 39 6Z" fill="#ffffffd0"/>${n?`<text x="48" y="72" text-anchor="middle" font-family="Karantina" font-weight="700" font-size="42" fill="${nc(c)}">${n}</text>`:''}`;
+const jer=(c,n)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${jin(c,n)}</svg>`;
+const SP=[[50,107,0],[24,82,1],[76,82,1],[50,60,2],[27,32,3],[73,32,3]];
+const pitch=(o)=>{let hit=false;const f=o.any;return`<svg viewBox="0 0 100 130" preserveAspectRatio="${o.slice?'xMidYMid slice':'xMidYMid meet'}" role="img" aria-label="${o.label||'מגרש'}">
+${o.slice?`<rect x="-200" y="-200" width="500" height="600" fill="#17814a"/>`:'<rect width="100" height="130" rx="5" fill="#17814a"/>'}
+${[0,2,4].map(i=>`<rect x="${o.slice?-200:0}" y="${i*22}" width="${o.slice?500:100}" height="22" fill="#1b8c51"/>`).join('')}
+<g fill="none" stroke="#ffffffb8" stroke-width=".9"><rect x="4" y="4" width="92" height="122"/><path d="M4 65H96M27 4V20H73V4M27 126V110H73V126"/><circle cx="50" cy="65" r="13"/></g>
+${SP.map(([x,y,p])=>{let miss=false;if(o.pick)miss=o.sel==p||o.sel==4;else if(!hit&&(o.sel==p||(o.sel==4&&p==2))){miss=hit=true}
+const a=o.pick?`class="pk" data-a="pos" data-x="${p}" role="button" tabindex="0" aria-label="${POS[p]}"`:'';
+const body=miss&&!o.fill&&!o.pick?`<circle r="10" fill="#0a4c2a80" stroke="#ffe03b" stroke-width="1.6" stroke-dasharray="4 2.6"><animateTransform attributeName="transform" type="rotate" to="360" dur="14s" repeatCount="indefinite"/></circle><path d="M0-4V4M-4 0H4" stroke="#ffe03b" stroke-width="2" stroke-linecap="round"/>`
+:`<ellipse cy="10" rx="9" ry="2.4" fill="#0003"/>${miss?'<circle r="13" fill="#ffe03b"/>':''}<svg x="-9" y="-9" width="18" height="18" viewBox="0 0 100 100">${jin(miss&&o.fill?o.fill:o.color||'#fff',0)}</svg>`;
+return`<g transform="translate(${x} ${y})" ${a}>${o.pick?'<circle r="15" fill="transparent"/>':''}${body}${o.pick?`<text y="17.5" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="Heebo">${POS[p]}</text>`:''}</g>`}).join('')}</svg>`};
+const I={deck:'<path d="M8 3h11v15H8z"/><path d="M5 7v14h11"/>',map:'<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/>',chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>',me:'<path d="M8 4 3 7l1 5 3-1v9h10v-9l3 1 1-5-5-3q-4 4-8 0z"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',v:'<path d="M5 13l5 5L20 7"/>',u:'<path d="M4 9h10a5 5 0 0 1 0 10H9M8 5 4 9l4 4"/>',b:'<path d="M9 5l7 7-7 7"/>'},ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const days=x=>x.days.map(d=>d==today?'היום':DAY[d]).join(', ');
+const line=(x,t=T())=>t?`${POS[x.pos]} · ${LV[x.lvl]}`:`חסר ${x.pos==4?'שחקן':POS[x.pos]} · ${LV[x.lvl]}`;
+const when=(x,t=T())=>t?`פנוי: ${days(x)}`:`${days(x)} ב־${x.time}`;
+const km=x=>`${esc(x.near)}, ${Math.max(1,Math.round(dist(me(),x)))} ק״מ ממך`;
+const SITE=location.origin+location.pathname;
+const wa=t=>`https://wa.me/?text=${encodeURIComponent(t)}`;
+const inviteText=()=>{const m=S.me.t;return`חסר לנו ${m.pos==4?'שחקן':POS[m.pos]} ב${m.name}. ימי ${m.days.map(d=>DAY[d]).join(', ')} ב־${m.time}, ${m.near}. בא לשחק? ${SITE}#t=${U.uid}`};
+
+// ---------- הודעות ----------
+let tt;function toast(t){app.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast pop';d.setAttribute('role','status');d.textContent=t;app.append(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),4500)}
+function sheet(t,p,bs){const d=document.createElement('div');d.className='sheet';d.innerHTML=`<div role="dialog" aria-label="${t}"><h3>${t}</h3><p>${p}</p>${bs.map(([l,a,x],i)=>`<button class="${i?'ghost':'big'}" data-a="${a}" data-x="${x||''}">${l}</button>`).join('')}</div>`;app.append(d);d.querySelector('button').focus()}
+
+// ---------- מפה ----------
+function lmap(o){const el=document.createElement('div');el.className='lf';el.dir='ltr';$('mp').prepend(el);
+ const m=L.map(el,{zoomControl:false,minZoom:7,maxZoom:17,maxBounds:[[28.5,32.5],[34.5,37.5]]});L.control.zoom({position:'bottomleft',zoomInTitle:'הגדלה',zoomOutTitle:'הקטנה'}).addTo(m);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+ const g=L.layerGroup().addTo(m),ic_=(x,c,z)=>L.divIcon({html:jer(x.color,0),className:'jp '+c,iconSize:[z,z]});
+ const fit=()=>{const u=me();if(u.lon==null)m.fitBounds([[31.1,34.3],[33.2,35.7]]);else{const a=u.r/111,b=u.r/94.6;m.fitBounds([[u.lat-a,u.lon-b],[u.lat+a,u.lon+b]],{animate:false})}};
+ const draw=()=>{g.clearLayers();const u=me();if(u.lon!=null){L.circle([u.lat,u.lon],{radius:u.r*1000,color:'#0e6b3a',weight:3,fillOpacity:.1,interactive:false}).addTo(g);L.circleMarker([u.lat,u.lon],{radius:9,color:'#fff',weight:3,fillColor:'#e4342b',fillOpacity:1,interactive:false}).addTo(g)}
+  if(!o.pick)for(const x of all())L.marker([x.lat,x.lon],{icon:ic_(x,(x.d>u.r?'far ':'')+(x.id==pinId?'on':''),38),title:x.name,alt:x.name}).on('click',()=>{pinId=x.id;draw();o.tap()}).addTo(g)};
+ m.on('click',e=>{if(o.pick)o.set(e.latlng.lng,e.latlng.lat);else{pinId=null;draw();o.tap()}});fit();draw();setTimeout(()=>{m.invalidateSize();fit()},60);return{fit,draw}}
+const RNG=()=>`<div class="rng"><label for="rad"><span>עד כמה רחוק?</span><b id="rl">${me().r} ק״מ</b></label><input id="rad" type="range" min="5" max="80" step="5" value="${me().r}"></div>`;
+const radius=(f,done)=>{const r=$('rad');r.oninput=()=>{me().r=+r.value;$('rl').textContent=r.value+' ק״מ';f();save()};if(done)r.onchange=done};
+
+// ---------- הרשמה ----------
+const Q=()=>T()?['איך קוראים לקבוצה?','מי חסר לכם?','באיזו רמה אתם?','מתי משחקים?','איפה המגרש?']:['איך קוראים לך?','איפה אתה משחק?','באיזו רמה?','מתי אתה פנוי?','איפה נוח לך?'];
+const ok=()=>{const m=me();return[m.name.trim(),m.pos!=null,m.lvl!=null,m.days.length,m.lon!=null][S.step]};
+function wiz(){const m=me(),i=S.step,b=[
+ ()=>`<input class="name" id="nm" maxlength="18" autocomplete="off" aria-label="${Q()[0]}" placeholder="${T()?'שם הקבוצה':'השם שלך'}" value="${esc(m.name)}"><p>${T()?'צבע החולצה':'בחר חולצה'}</p><div class="sw">${COL.map((c,j)=>`<button data-a="col" data-x="${c}" aria-label="צבע ${j+1}" aria-pressed="${m.color==c}" style="background:${c}"></button>`).join('')}</div>`,
+ ()=>`<div class="fit">${pitch({pick:1,sel:m.pos,color:T()?m.color:'#fff',label:'בחירת עמדה'})}</div><button class="ghost" data-a="pos" data-x="4" ${m.pos==4?'style="background:var(--y);color:var(--ink)"':''}>${T()?'לא משנה, העיקר שיבוא':'זורם על כל עמדה'}</button>`,
+ ()=>`<div class="opt">${LV.map((l,j)=>`<button data-a="lvl" data-x="${j}" aria-pressed="${m.lvl==j}">${j==3&&T()?'רמת ליגה':l}</button>`).join('')}</div>`,
+ ()=>`<div class="chips">${DAY.map((d,j)=>`<button data-a="day" data-x="${j}" aria-pressed="${m.days.includes(j)}">${d}</button>`).join('')}</div>${T()?`<p>באיזו שעה?</p><div class="chips hrs">${HR.map(h=>`<button data-a="hr" data-x="${h}" aria-pressed="${m.time==h}">${h}</button>`).join('')}</div>`:''}`,
+ ()=>`<div class="map" id="mp" style="border-radius:20px"><div class="find"><form class="f" id="cf"><input id="city" autocomplete="off" enterkeyhint="search" placeholder="חפש עיר או הקש על המפה" aria-label="חיפוש עיר" value="${esc(m.near)}"><button type="button" id="gps" aria-label="המיקום שלי"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></form><div id="sug"></div></div></div>${RNG()}`][i]();
+ app.innerHTML=`<div class="wiz"><div class="bar"><button data-a="prev" aria-label="חזרה">${ic('b')}</button>${edit?'':Q().map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div><h2 class="in">${Q()[i]}</h2><div class="body in">${b}</div><button class="big" id="go" data-a="next" ${ok()?'':'disabled'}>${edit?'שמור':i==4?(T()?'מצא לי שחקנים':'מצא לי קבוצה'):'הלאה'}</button></div>`;
+ const go=()=>$('go').disabled=!ok();
+ if(i==0){const n=$('nm');n.oninput=()=>{m.name=n.value;save();go()};n.onkeydown=e=>{if(e.key=='Enter'&&ok())act('next')}}
+ if(i==4)place(m,go)}
+function place(m,go){const c=$('city'),sg=$('sug');
+ const put=(lon,lat,near)=>{if(!(lon>34.1&&lon<35.95&&lat>29.4&&lat<33.4))return toast('המיקום הזה מחוץ לישראל');if(!near){const q=CITY.map(x=>[x[0],dist({lon,lat},{lon:x[1],lat:x[2]})]).sort((a,b)=>a[1]-b[1])[0];near=(q[1]<4?'':'ליד ')+q[0]}m.lon=lon;m.lat=lat;m.near=near.slice(0,40);c.value=m.near;sg.innerHTML='';c.blur();M.fit();M.draw();save();go()};
+ const M=lmap({pick:1,set:put});
+ c.onfocus=()=>c.select();c.oninput=()=>{const v=c.value.trim();sg.innerHTML=v?CITY.filter(x=>x[0].includes(v)).slice(0,4).map(x=>`<button type="button" data-c="${x[0]}">${x[0]}</button>`).join('')||`<button type="button" data-n="1">חפש את ״${esc(v)}״</button>`:''};
+ const far=async()=>{const v=c.value.trim();if(!v)return;try{const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il&accept-language=he&q='+encodeURIComponent(v))).json();r[0]?put(+r[0].lon,+r[0].lat,v):toast('לא מצאתי. אפשר להקיש על המפה.')}catch(e){toast('החיפוש לא זמין. אפשר להקיש על המפה.')}};
+ const pick=n=>{const x=CITY.find(x=>x[0]==n);x&&put(x[1],x[2],n)};
+ sg.onclick=e=>{const d=e.target.dataset;d.c?pick(d.c):d.n&&far()};$('cf').onsubmit=e=>{e.preventDefault();const f=sg.querySelector('[data-c]');f?pick(f.dataset.c):far()};
+ $('gps').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>put(p.coords.longitude,p.coords.latitude),()=>toast('אין הרשאת מיקום. אפשר לחפש עיר.'),{timeout:9000}):toast('הדפדפן לא תומך במיקום');
+ radius(()=>{M.fit();M.draw()})}
+
+// ---------- התחברות ----------
+function login(){app.innerHTML=`<div class="wiz"><div class="bar"><button data-a="unauth" aria-label="חזרה">${ic('b')}</button></div><h2 class="in">${S.want?'עוד רגע בפנים':'טוב שחזרת'}</h2><div class="body in"><div class="auth">
+<label class="chk"><input type="checkbox" id="age" ${S.age?'checked':''}><span>אני בן 18 ומעלה ומסכים <button type="button" class="lnk" data-a="priv" style="padding:0">לתנאים ולפרטיות</button></span></label>
+${WEBVIEW?'<p>כדי להיכנס עם Google, פתח את האתר בדפדפן הרגיל. אפשר גם להמשיך כאן עם אימייל.</p>':'<button class="g" id="gg">המשך עם Google</button>'}
+<form id="ef"><input class="fld" id="em" type="email" autocomplete="email" placeholder="אימייל" aria-label="אימייל" dir="ltr" required><input class="fld" id="pw" type="password" autocomplete="current-password" placeholder="סיסמה, לפחות 6 תווים" aria-label="סיסמה" minlength="6" required><button>המשך עם אימייל</button></form><button class="lnk" id="fg">שכחתי סיסמה</button></div></div></div>`;
+ const age=$('age');age.onchange=()=>{S.age=age.checked;save()};
+ const go=async f=>{if(!S.age)return toast('צריך לאשר גיל ותנאים');if(busy)return;busy=true;try{await f()}catch(e){const c=e.code||'';toast(/popup-closed|cancelled-popup/.test(c)?'ההתחברות בוטלה':/popup-blocked/.test(c)?'הדפדפן חסם את החלון. נסה שוב או היכנס עם אימייל.':/wrong-password|invalid-credential/.test(c)?'האימייל הזה כבר רשום, והסיסמה לא נכונה':/invalid-email/.test(c)?'האימייל לא תקין':/weak-password/.test(c)?'הסיסמה קצרה מדי':/too-many/.test(c)?'יותר מדי ניסיונות. נסה עוד כמה דקות.':/unauthorized-domain/.test(c)?'צריך להוסיף את כתובת האתר ל־Authorized domains ב־Firebase':/operation-not-allowed/.test(c)?'צריך להפעיל את שיטת ההתחברות ב־Firebase':'ההתחברות לא הצליחה. נסה שוב.')}busy=false};
+ if($('gg'))$('gg').onclick=()=>go(()=>signInWithPopup(auth,new GoogleAuthProvider()));
+ $('ef').onsubmit=e=>{e.preventDefault();const m=$('em').value.trim(),p=$('pw').value;go(async()=>{try{await createUserWithEmailAndPassword(auth,m,p)}catch(e){if(e.code!='auth/email-already-in-use')throw e;await signInWithEmailAndPassword(auth,m,p)}})};
+ $('fg').onclick=async()=>{const m=$('em').value.trim();if(!m)return toast('כתוב קודם את האימייל');try{await sendPasswordResetEmail(auth,m)}catch(e){}toast('אם האימייל רשום, נשלח אליו קישור לאיפוס.')}}
+function priv(){app.innerHTML=`<header class="top"><button data-a="unpriv" aria-label="חזרה">${ic('b')}</button><h3 style="flex:1">תנאים ופרטיות</h3></header><div class="txtp"><p><b>מה רואים עליך.</b> משתמשים רשומים רואים את השם, העמדה, הרמה, הימים, העיר ומיקום על המפה. המיקום של שחקן מעוגל לכקילומטר. המיקום של קבוצה הוא המגרש שסימנתם, וכרטיס קבוצה נפתח גם לא־רשומים דרך קישור שיתוף.</p><p><b>מה לא רואים.</b> האימייל שלך לא מוצג לאף משתמש.</p><p><b>איפה זה נשמר.</b> הנתונים נשמרים ב־Firebase של Google. המפה והחיפוש מגיעים מ־OpenStreetMap, והוא מקבל את כתובת הרשת שלך ואת מה שחיפשת.</p><p><b>הודעות.</b> שיחה פתוחה רק לשני הצדדים בהתאמה. מנהל האתר יכול לגשת אליה כדי לטפל בדיווח.</p><p><b>מחיקה.</b> אפשר למחוק את החשבון בכל רגע מהפרופיל. הודעות שכבר שלחת עשויות להישאר בשרת, אבל השיחה נסגרת לשני הצדדים.</p><p><b>בטיחות.</b> האתר מיועד לבני 18 ומעלה ולא בודק זהות. נפגשים במגרש ציבורי, לא מעבירים כסף מראש, ומדווחים על מי שמתנהג לא בסדר. המשחק על אחריות המשתתפים.</p>${window.CONTACT_EMAIL?`<p><b>יצירת קשר.</b> <span dir="ltr">${esc(window.CONTACT_EMAIL)}</span></p>`:''}</div>`}
+
+// ---------- מסכים ראשיים ----------
+const art=(x,t)=>`<div class="art" style="background:${t?(x.color=='#f5f5f0'?'#17814a':x.color=='#111c17'?'#ff8a1f':'#111c17'):'#17814a'}">${t?`<svg viewBox="0 0 160 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-60 150 L70 -40 H130 L20 170Z" fill="#ffffff17"/><ellipse cx="80" cy="121" rx="42" ry="5" fill="#0004"/><g transform="translate(26 10) scale(1.08)">${jin(x.color,x.num)}</g></svg>`:pitch({sel:x.pos,color:x.color,slice:1,label:'ההרכב של '+esc(x.name)})}</div>`;
+const card=(x,back)=>`<article class="card ${back?'back':''}" ${back?'aria-hidden="true"':'id="cd"'}><div class="st yes">בא לי</div><div class="st no">פחות</div>${x.w?`<b class="tag" style="z-index:1">${T()?'רוצה לשחק אצלכם':'רוצים אותך'}</b>`:''}${art(x,T())}
+<div class="inf"><div class="row"><h3>${esc(x.name)}</h3><span class="pct">${x.s}%</span></div><p><b>${line(x)}</b></p>${!back&&open?`<div class="why">${['מרחק','עמדה','רמה','זמן'].map((l,i)=>`<div>${l}<i style="--p:${Math.round(x.a[i]*100)}%"></i></div>`).join('')}</div>`:`<p>${when(x)}</p><p>${km(x)}</p>`}</div></article>`;
+const top_=t=>`<header class="top"><h3>${t}</h3>${S.tab=='deck'?`<button class="tog" data-a="now" aria-pressed="${S.now}">${T()?'פנויים היום':'משחק היום'}</button>`:''}</header>`;
+const nav=()=>`<nav>${[['deck','גילוי'],['map','מפה'],['chat','התאמות'],['me','פרופיל']].map(([k,l])=>`<button data-a="tab" data-x="${k}" ${S.tab==k?'aria-current="page"':''}>${ic(k)}<span>${l}${k=='chat'&&badge()?` <span class="dot">${badge()}</span>`:''}</span></button>`).join('')}</nav>`;
+const shareBtn=c=>S.done.t&&T()?`<a class="${c}" target="_blank" rel="noopener" href="${esc(wa(inviteText()))}">שתף בוואטסאפ: חסר לנו שחקן</a>`:`<a class="${c}" target="_blank" rel="noopener" href="${esc(wa('מחפשים שחקן או קבוצת כדורגל באזור? '+SITE))}">שתף את האתר בוואטסאפ</a>`;
+function main(){let h='';const m=me();
+ if((S.tab=='deck'||S.tab=='map')&&!pool[S.role]){app.innerHTML=`<div class="main"><div class="empty"><h2>מחפש באזור שלך</h2></div></div>${nav()}`;const r=S.role;return loadPool().then(()=>S.v=='main'&&S.role==r&&!app.querySelector('.over,.sheet')&&render()).catch(e=>{pool[r]={list:[],r:0,t:0};render();fail(e)})}
+ if(S.tab=='deck'){const d=deck(),any=all().some(x=>x.d<=m.r);h=top_(T()?'שחקנים בשבילך':'קבוצות בשבילך')+(d.length?`<div class="deck">${d[1]?card(d[1],1):''}${card(d[0])}</div>`:`<div class="empty"><h2>${any?'עברת על כולם':T()?'עוד אין כאן שחקנים':'עוד אין כאן קבוצות'}</h2><p>${S.now&&any?'אפשר לכבות את הסינון של היום.':any?'חדשים יופיעו כאן כשיצטרפו.':'אפשר להתרחק קצת, או להביא את החבר׳ה.'}</p>${S.now&&any?'<button class="big" data-a="now">הצג את כל הימים</button>':shareBtn('big')}${m.r<80?'<button class="ghost" data-a="far">הרחב ב־15 ק״מ</button>':''}${any?'<button class="ghost" data-a="again">עבור שוב על מי שדילגתי</button>':''}</div>`)+(d.length||S.hist.length?`<div class="act"><button data-a="no" aria-label="פחות" ${d.length?'':'disabled'}>${ic('x')}</button><button class="u" data-a="undo" aria-label="בטל החלקה" ${S.hist.length?'':'disabled'}>${ic('u')}</button><button class="l" data-a="yes" aria-label="בא לי" ${d.length?'':'disabled'}>${ic('v')}</button></div>`:'')}
+ if(S.tab=='map')h=`<div class="map" id="mp"></div><div class="under" id="un"></div>`;
+ if(S.tab=='chat'){const a=mine(),w=wants().map(l=>prof[l.side+l.from]).filter(x=>x&&!x.gone);h=top_('התאמות')+(a.length||w.length?`<div class="list">${w.length?`<p class="sub">${T()?'רוצים לשחק אצלכם':'רוצים אותך'}</p>`+w.map(x=>`<div class="wait"><div class="it">${jer(x.color,x.num)}<div><b>${esc(x.name)}</b><span>${line(x)}<br>${when(x)}</span></div></div><button data-a="deny" data-x="${esc(x.id)}" aria-label="פחות">${ic('x')}</button><button class="ok" data-a="accept" data-x="${esc(x.id)}">בא לי</button></div>`).join('')+(a.length?'<p class="sub">שיחות</p>':''):''}${a.map(q=>{const x=prof[other(S.role)+oth(q)];return x?`<button class="it" data-a="chat" data-x="${esc(q.id)}">${jer(x.color,x.num)}<div><b>${esc(x.name)} ${unread(q)?'<span class="dot">חדש</span>':''}</b><span>${q.last?esc(q.last.slice(0,40)):'יש התאמה. תכתוב ראשון'}</span></div></button>`:''}).join('')}</div>`:`<div class="empty"><h2>עוד אין התאמות</h2><p>כשגם הצד השני יגיד ״בא לי״, השיחה תיפתח כאן.</p>${shareBtn('big')}</div>`)}
+ if(S.tab=='me')h=top_(esc(m.name))+`<div class="list"><button class="switch" role="switch" aria-checked="${m.active}" data-a="active"><span>${T()?'חסר לנו שחקן עכשיו':'מחפש קבוצה עכשיו'}</span><i></i></button>${T()&&m.active?shareBtn('big'):''}${[m.name,POS[m.pos],LV[m.lvl],m.days.map(d=>DAY[d]).join(', ')+(T()?' · '+m.time:''),`${m.near} · עד ${m.r} ק״מ`].map((v,i)=>`<button class="it" data-a="edit" data-x="${i}"><div><span>${(T()?['קבוצה','מי חסר','רמה','מתי','מגרש']:['שם','עמדה','רמה','מתי','איפה'])[i]}</span><b>${esc(v)}</b></div></button>`).join('')}<button class="ghost" data-a="flip">${S.done[other(S.role)]?(T()?'עבור לחשבון השחקן שלי':'עבור לקבוצה שלי'):(T()?'פתח גם חשבון שחקן':'פתח גם קבוצה')} ${badge(other(S.role))?`<span class="dot">${badge(other(S.role))}</span>`:''}</button><button class="ghost" data-a="out">התנתק</button><div style="display:flex;justify-content:space-between"><button class="lnk" data-a="priv">תנאים ופרטיות</button><button class="lnk" data-a="askdel">מחק חשבון</button></div></div>`;
+ app.innerHTML=`<div class="main">${h}</div>${nav()}`;
+ if(S.tab=='deck')drag();if(S.tab=='map')mapTab(m)}
+function mapTab(m){let M;const un=$('un'),low=()=>{const x=pinId&&all().find(x=>x.id==pinId);if(x){const s=matched(x.id),l=S.seen[S.role][x.id]==1;un.innerHTML=`<div class="pin">${jer(x.color,x.num)}<div><b>${esc(x.name)} · ${x.s}%</b><p>${line(x)}</p><p>${when(x)}</p></div>${l&&!s?'<b>נשלח</b>':`<button class="big" data-a="${s?'chat':'pin'}" data-x="${esc(s?mid(S.role,x.id):x.id)}">${s?'לשיחה':'בא לי'}</button>`}</div>`}else{un.innerHTML=RNG()+`<b id="ct"></b>`;const n=()=>{if($('ct'))$('ct').textContent=`${all().filter(x=>x.d<=m.r).length} ${T()?'שחקנים':'קבוצות'} באזור שלך`};n();radius(()=>{M.fit();M.draw();n()},()=>loadPool().then(()=>{if($('mp')){M.draw();n()}}).catch(fail))}};M=lmap({tap:low});low()}
+function drag(){const c=$('cd');if(!c)return;let s=null,dx=0,mv=0;const y=c.querySelector('.yes'),n=c.querySelector('.no');
+ c.onpointerdown=e=>{s=[e.clientX,e.clientY];dx=mv=0;c.style.transition='none';try{c.setPointerCapture(e.pointerId)}catch(_){}};
+ c.onpointermove=e=>{if(!s)return;dx=e.clientX-s[0];const dy=e.clientY-s[1];mv=Math.max(mv,Math.hypot(dx,dy));c.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/18}deg)`;y.style.opacity=Math.min(1,Math.max(0,dx/90));n.style.opacity=Math.min(1,Math.max(0,-dx/90))};
+ c.onpointerup=c.onpointercancel=e=>{if(!s)return;s=null;c.style.transition='transform .25s';if(e.type=='pointerup'&&Math.abs(dx)>90)return fly(dx>0);c.style.transform='';y.style.opacity=n.style.opacity=0;if(mv<6&&e.type=='pointerup'){open=!open;main()}}}
+let flying=false;
+function fly(like){const x=deck()[0],c=$('cd');if(!x||!c||flying)return;flying=true;c.style.transition='transform .28s ease-in';c.style.transform=`translate(${like?520:-520}px,30px) rotate(${like?24:-24}deg)`;c.querySelector(like?'.yes':'.no').style.opacity=1;setTimeout(()=>{flying=false;decide(x.id,like)},240)}
+function decide(id,like){const role=S.role;S.seen[role][id]=like?1:-1;S.hist.push([role,id]);S.hist=S.hist.slice(-30);open=false;save();if(S.v=='main')render();if(like)sendLike(role,id).catch(e=>{delete S.seen[role][id];S.hist=S.hist.filter(h=>h[1]!=id);save();if(S.v=='main'&&!app.querySelector('.over'))render();fail(e)})}
+function win(m){const r=m.p==U.uid?'p':'t',x=prof[other(r)+oth(m)],a=S.me[r];S.hist=S.hist.filter(h=>h[1]!=oth(m));if(!x||(S.v!='main'&&S.v!='chat'))return;if(S.v=='chat')return toast(`התאמה חדשה: ${x.name}`);app.querySelector('.over')?.remove();const t=r=='t',d=document.createElement('div');d.className='over in';d.innerHTML=`<h2 class="pop">כבר לא חסר</h2><p><b>${t?`${esc(x.name)} רוצה לשחק אצלכם`:`${esc(x.name)} רוצים אותך בהרכב`}</b></p><div class="fit pop">${pitch({sel:t?a.pos:x.pos,color:t?a.color:x.color,fill:t?x.color:a.color})}</div><button class="big" data-a="chat" data-x="${esc(m.id)}">לסגור פרטים</button><button class="ghost" data-a="close">להמשיך להחליק</button>`;app.append(d);d.querySelector('button').focus()}
+function chat(){const m=matches.find(m=>m.id==S.cur);if(!m){S.v='main';S.tab='chat';return main()}const r=m.p==U.uid?'p':'t',t=r=='t',x=prof[other(r)+oth(m)];S.role=r;
+ app.innerHTML=`<header class="top"><button data-a="back" aria-label="חזרה">${ic('b')}</button><h3 style="flex:1">${esc(x.name)}</h3><button data-a="more" aria-label="אפשרויות"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/></svg></button></header><p class="note">${x.gone?'':when(x,t)+' · '+km(x)}</p><div class="msgs" aria-live="polite"></div><div class="quick">${(t?['מתאים לך היום?','יש לך ניסיון בעמדה?','נתראה במגרש']:['אני בפנים','כמה עולה המגרש?','כמה שחקנים מגיעים?']).map(q=>`<button data-a="say" data-x="${q}">${q}</button>`).join('')}</div><form id="mf"><input id="tx" autocomplete="off" maxlength="300" placeholder="הודעה" aria-label="הודעה"><button>שלח</button></form>`;
+ $('mf').onsubmit=e=>{e.preventDefault();const v=$('tx').value.trim();if(v){$('tx').value='';say(v)}};
+ chatSub?.();const id=m.id;chatSub=onSnapshot(query(collection(db,'matches',id,'msgs'),orderBy('at'),limitToLast(100)),q=>{if(S.v!='chat'||S.cur!=id)return;const g=app.querySelector('.msgs');g.innerHTML=q.docs.map(d=>d.data()).map(d=>`<p class="${d.from==U.uid?'me':''}">${esc(d.text)}</p>`).join('')||'<p>יש התאמה. תכתוב ראשון.</p>';g.scrollTop=g.scrollHeight;S.read[id]=Math.max(Date.now(),matches.find(m=>m.id==id)?.at||0);save()},e=>{if(S.v=='chat')fail(e)})}
+async function say(t){const id=S.cur;try{const b=writeBatch(db);b.set(doc(collection(db,'matches',id,'msgs')),{from:U.uid,text:t,at:serverTimestamp()});b.update(doc(db,'matches',id),{last:t,lastBy:U.uid,lastAt:serverTimestamp()});await b.commit()}catch(e){fail(e);if($('tx')&&!$('tx').value)$('tx').value=t}}
+async function unmatch(report){const m=matches.find(m=>m.id==S.cur);if(!m)return;const r=m.p==U.uid?'p':'t',o=oth(m);try{if(report)await addDoc(collection(db,'reports'),{from:U.uid,about:o,match:m.id,at:serverTimestamp()});S.seen[r][o]=-1;save();await deleteDoc(doc(db,'likes',m.id+'_'+r)).catch(()=>{});S.v='main';S.tab='chat';render();await deleteDoc(doc(db,'matches',m.id));toast(report?'הדיווח נשלח וההתאמה בוטלה':'ההתאמה בוטלה')}catch(e){fail(e)}}
+async function wipe(){if(Date.now()-Date.parse(U.metadata.lastSignInTime)>4*6e4){sheet('צריך להתחבר מחדש','כדי למחוק חשבון, Firebase דורש התחברות טרייה. התנתק, היכנס שוב ומחק.',[['התנתק עכשיו','out'],['ביטול','close']]);return}
+ try{const uid=U.uid,l=await getDocs(query(collection(db,'likes'),where('from','==',uid)));await Promise.all([...l.docs.map(d=>deleteDoc(d.ref)),...matches.map(m=>deleteDoc(doc(db,'matches',m.id)))]);await deleteDoc(doc(db,'players',uid));await deleteDoc(doc(db,'teams',uid));const u=U;S=fresh();save();await deleteUser(u);toast('החשבון נמחק')}catch(e){fail(e)}}
+async function invite(){if(!inv||inv.id!=S.invite){app.innerHTML='<div class="empty"><h2>רגע</h2></div>';try{const d=await getDoc(doc(db,'teams',S.invite));inv={id:S.invite,x:d.exists()?clean(d.id,d.data()):null}}catch(e){inv={id:S.invite,x:null}}}if(S.v!='invite')return;const x=inv.x;
+ if(!x||!x.active){S.invite=null;save();app.innerHTML=`<div class="empty"><h2>המקום כבר נתפס</h2><p>הקבוצה הזאת לא מחפשת עכשיו. יש עוד קבוצות.</p><button class="big" data-a="role" data-x="p">מצא לי קבוצה אחרת</button></div>`;return}
+ app.innerHTML=`<div class="top"><h3>חסר אחד</h3></div><div class="deck in"><article class="card" style="cursor:default;touch-action:auto">${art(x,false)}<div class="inf"><h3>${esc(x.name)}</h3><p><b>${line(x,false)}</b></p><p>${when(x,false)}</p><p>${esc(x.near)}</p></div></article></div><div class="wiz" style="flex:none"><button class="big" data-a="join">אני בפנים</button><button class="ghost" data-a="skip">הצג לי עוד קבוצות</button></div>`}
+function home(){app.innerHTML=`<div class="home"><div class="pic">${pitch({sel:2,color:'#e4342b',slice:1,label:'מגרש עם שחקן אחד חסר'})}</div><div class="txt" style="padding-top:18px"><h1>חסר אחד</h1><p style="font-size:18px">מחברים בין שחקנים לקבוצות באזור שלך.</p><button class="big" data-a="role" data-x="p">אני שחקן, מחפש קבוצה</button><button class="ghost" data-a="role" data-x="t">אני מנהל קבוצה, מחפש שחקן</button>${U?'<button class="lnk" data-a="out">התנתק</button>':'<button class="lnk" data-a="login">כבר יש לי חשבון</button>'}</div></div>`}
+let back='home';
+const render=()=>{if(S.v!='chat'&&chatSub){chatSub();chatSub=null}({home,wiz,main:U?main:home,chat:U?chat:home,auth:login,priv,invite}[S.v]||home)()};
+const store=(role)=>saveProfile(role).then(()=>{pool[role]=null}).catch(fail);
+function act(a,x){const m=me();
+ if(a=='role'){S.role=x;S.step=0;edit=false;S.tab='deck';S.v=U&&S.done[x]?'main':'wiz'}
+ else if(a=='login'){S.want=null;S.v='auth'}
+ else if(a=='unauth'){if(S.want){S.role=S.want;S.want=null;S.step=4;S.v='wiz'}else S.v='home'}
+ else if(a=='priv'){back=S.v;S.v='priv'}else if(a=='unpriv')S.v=back;
+ else if(a=='prev'){if(edit){if(!ok())return;edit=false;S.v='main';store(S.role)}else if(S.step)S.step--;else if(U&&S.done[other(S.role)]){S.role=other(S.role);S.v='main'}else S.v=S.invite?'invite':'home'}
+ else if(a=='next'){if(!ok())return;if(edit){edit=false;S.v='main';store(S.role)}else if(S.step<4)S.step++;else if(!U){S.want=S.role;S.v='auth'}else{if(busy)return;busy=true;saveProfile(S.role).then(()=>{busy=false;pool[S.role]=null;S.tab='deck';S.v='main';save();S.invite&&S.auto&&S.role=='p'?join():render()}).catch(e=>{busy=false;fail(e)});return}}
+ else if(a=='col')m.color=x;
+ else if(a=='pos'||a=='lvl'){m[a]=+x;save();render();const st=S.step;setTimeout(()=>{if(S.v=='wiz'&&S.step==st)act('next')},340);return}
+ else if(a=='day'){x=+x;m.days=m.days.includes(x)?m.days.filter(d=>d!=x):[...m.days,x].sort()}
+ else if(a=='hr')m.time=x;
+ else if(a=='tab'){S.tab=x;pinId=null}
+ else if(a=='now')S.now=!S.now;
+ else if(a=='far'){m.r=Math.min(80,m.r+15);pool[S.role]=null}
+ else if(a=='again'){for(const k in S.seen[S.role])if(S.seen[S.role][k]<0)delete S.seen[S.role][k];S.hist=[];pool[S.role]=null}
+ else if(a=='yes'||a=='no')return fly(a=='yes');
+ else if(a=='undo'){const h=S.hist.pop();if(h){if(S.seen[h[0]][h[1]]==1)deleteDoc(doc(db,'likes',mid(h[0],h[1])+'_'+h[0])).catch(fail);delete S.seen[h[0]][h[1]];tried.delete(mid(h[0],h[1]))}}
+ else if(a=='pin'||a=='accept'){pinId=null;return decide(x,true)}
+ else if(a=='deny')return decide(x,false);
+ else if(a=='chat'){S.cur=x;S.v='chat'}
+ else if(a=='back'){S.v='main';S.tab='chat'}
+ else if(a=='say')return say(x);
+ else if(a=='more')return sheet('מה לעשות?','ביטול סוגר את השיחה לשני הצדדים.',[['בטל התאמה','unm'],['דווח ובטל התאמה','rep'],['חזרה לשיחה','close']]);
+ else if(a=='unm'||a=='rep')return unmatch(a=='rep');
+ else if(a=='active'){m.active=!m.active;store(S.role)}
+ else if(a=='edit'){edit=true;S.step=+x;S.v='wiz'}
+ else if(a=='flip'){S.role=other(S.role);S.hist=[];S.step=0;S.v=S.done[S.role]?'main':'wiz';S.tab='deck'}
+ else if(a=='out'){S.v='home';S.want=null;save();signOut(auth).catch(fail);return}
+ else if(a=='askdel')return sheet('למחוק את החשבון?','הפרופיל, ההתאמות והשיחות יימחקו, ואי אפשר לשחזר.',[['כן, מחק','wipe'],['ביטול','close']]);
+ else if(a=='wipe'){app.querySelector('.sheet')?.remove();return wipe()}
+ else if(a=='join'){if(U&&S.done.p)return join();S.auto=true;S.role='p';S.step=0;edit=false;S.v='wiz'}
+ else if(a=='skip'){S.invite=null;history.replaceState(null,'',location.pathname);S.role='p';S.step=0;S.v=U&&S.done.p?'main':'wiz'}
+ save();render()}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.x)});
+addEventListener('keydown',e=>{if(e.target.matches?.('g[data-a]')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();act(e.target.dataset.a,e.target.dataset.x)}else if(S.v=='main'&&S.tab=='deck'&&!app.querySelector('.over,.sheet')){if(e.key=='ArrowRight')fly(true);if(e.key=='ArrowLeft')fly(false)}});
+const readHash=()=>{const h=location.hash.match(/^#t=([\w-]{6,128})$/);if(h)S.invite=h[1];return!!h};
+addEventListener('hashchange',()=>{if(readHash()&&ready){if(U&&S.done.p||S.v!='wiz')S.v='invite';render()}});
+
+// ---------- התחלה ----------
+if(!CFG.apiKey||!CFG.projectId){app.innerHTML='<div class="empty"><h2>חסר חיבור ל־Firebase</h2><p>צריך למלא את הפרטים בקובץ config.js.</p></div>'}
+else{auth=getAuth(initializeApp(CFG));auth.languageCode='he';db=getFirestore();if(['priv','auth'].includes(S.v)&&!S.want)S.v='home';if(readHash())S.v='invite';onAuthStateChanged(auth,onUser)}
+</script></body></html>
