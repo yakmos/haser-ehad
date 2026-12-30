@@ -9,4 +9,4 @@ window.FIREBASE_CONFIG = {
 };
 
 // Contact address shown on the privacy page (recommended)
-window.CONTACT_EMAIL = "";
+window.CONTACT_EMAIL = "yakir.mos@gmail.com";
