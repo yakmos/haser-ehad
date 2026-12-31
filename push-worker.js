@@ -1,8 +1,8 @@
-// haser-ehad-push: sends web push notifications for yakmos.github.io/haser-ehad
+// haser-ehad-push: sends web push notifications for haser1.co.il
 // Needs one KV binding named KV. No secrets to configure: the signing key is created on first use.
 const PROJECT = 'haser-ehad';
-const ORIGIN = 'https://yakmos.github.io';
-const SITE = ORIGIN + '/haser-ehad/';
+const ORIGIN = 'https://haser1.co.il', ORIGINS = [ORIGIN, 'https://yakmos.github.io'];
+const SITE = ORIGIN + '/';
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/`;
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.push\.apple\.com$/, /\.notify\.windows\.com$/];
@@ -131,7 +131,7 @@ async function notify(env, me, b) {
 
 export default {
   async fetch(req, env) {
-    const cors = { 'access-control-allow-origin': ORIGIN, 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST', 'access-control-max-age': '86400', vary: 'origin' };
+    const from = req.headers.get('origin'), cors = { 'access-control-allow-origin': ORIGINS.includes(from) ? from : ORIGIN, 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST', 'access-control-max-age': '86400', vary: 'origin' };
     const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'content-type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname;
