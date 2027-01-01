@@ -24,7 +24,7 @@ service cloud.firestore {
         && d.at == request.time;
     }
 
-    // Small JPEG kept inside the player document
+    // Optional small JPEG kept inside the player or team document
     function validPhoto(d) {
       return d.get('photo', '') is string
         && (d.get('photo', '') == ''
@@ -45,7 +45,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if signed() && request.query.limit <= 300;
       allow create, update: if signed() && me() == uid && validProfile(request.resource.data)
-        && !('photo' in request.resource.data) && !('born' in request.resource.data);
+        && validPhoto(request.resource.data) && !('born' in request.resource.data);
       allow delete: if signed() && me() == uid;
     }
 
